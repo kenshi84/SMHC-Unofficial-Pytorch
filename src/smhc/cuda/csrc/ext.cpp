@@ -29,4 +29,5 @@ PYBIND11_MODULE(TORCH_EXTENSION_NAME, m)
     m.def("load_dot_hair_model", &solution::load_dot_hair_model);
     m.def("load_dot_bin_model", &solution::load_dot_bin_model);
 
+    m.def("save_dot_bin_model", &solution::save_dot_bin_model);
 }

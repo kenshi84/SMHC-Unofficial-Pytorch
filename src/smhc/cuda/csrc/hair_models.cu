@@ -11,6 +11,9 @@
 #include <vector>
 #include <fstream>
 #include <filesystem>
+#include <cstdint>
+#include <limits>
+#include <stdexcept>
 
 
 #include "hair_models.h"
@@ -24,7 +27,7 @@ int load_dot_hair_model_file(
     const std::string& model_file,
     const float positions_scale,
     std::function<float* (size_t)> positions_buffer,
-    std::function<float* (size_t)> points_per_strand_buffer
+    std::function<std::int32_t* (size_t)> points_per_strand_buffer
     // const std::string& output_obj_file
 )
 {
@@ -82,7 +85,7 @@ int load_dot_hair_model_file(
 
     // sending the data to the specified output tensors
     float* output_positions = positions_buffer(3 * pointCount);
-    float* output_points_per_strand = points_per_strand_buffer(hairCount);
+    std::int32_t* output_points_per_strand = points_per_strand_buffer(hairCount);
 
     memcpy(output_positions, points, 3 * sizeof(float)  * pointCount);
     // memcpy(output_directions, dirs, 3 * sizeof(float) * pointCount);
@@ -104,7 +107,7 @@ int load_dot_bin_model_file(
     const std::string& model_file,
     const float positions_scale,
     std::function<float* (size_t)> positions_buffer,
-    std::function<float* (size_t)> points_per_strand_buffer
+    std::function<std::int32_t* (size_t)> points_per_strand_buffer
 )
 {
     FILE* f = fopen(model_file.c_str(), "rb");
@@ -166,7 +169,7 @@ int load_dot_bin_model_file(
 
     // sending the data to the specified output tensors
     float* output_positions = positions_buffer(3 * total_points_num);
-    float* output_points_per_strand = points_per_strand_buffer(valid_strands_num);
+    std::int32_t* output_points_per_strand = points_per_strand_buffer(valid_strands_num);
 
     int points_index_acc = 0;
     for (int i = 0; i < valid_strands_num; ++i)
@@ -186,6 +189,75 @@ int load_dot_bin_model_file(
     }
 
     return 0;
+}
+
+void save_dot_bin_model_file(
+    const std::string& model_file,
+    const float* positions_buffer,
+    std::size_t num_points,
+    const std::int32_t* points_per_strand_buffer,
+    std::size_t num_strands,
+    const float positions_scale
+)
+{
+    if (num_strands > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max()))
+    {
+        throw std::invalid_argument("Too many strands for a .bin file");
+    }
+
+    // Validate the counts before opening the output file.
+    std::size_t remaining_points = num_points;
+    for (std::size_t i = 0; i < num_strands; ++i)
+    {
+        const auto count = points_per_strand_buffer[i];
+        if (count < 0)
+        {
+            throw std::invalid_argument("points_per_strand must contain nonnegative int32 counts");
+        }
+        const auto strand_points = static_cast<std::size_t>(count);
+        if (strand_points > remaining_points)
+        {
+            throw std::invalid_argument("points_per_strand must sum to the number of positions");
+        }
+        remaining_points -= strand_points;
+    }
+    if (remaining_points != 0)
+    {
+        throw std::invalid_argument("points_per_strand must sum to the number of positions");
+    }
+
+    std::ofstream file(model_file, std::ios::binary);
+    if (!file)
+    {
+        throw std::runtime_error("Couldn't open .bin file for writing: " + model_file);
+    }
+
+    const auto strand_count = static_cast<std::int32_t>(num_strands);
+    file.write(reinterpret_cast<const char*>(&strand_count), sizeof(strand_count));
+    const float* position = positions_buffer;
+    for (std::size_t i = 0; i < num_strands; ++i)
+    {
+        const auto point_count = points_per_strand_buffer[i];
+        file.write(reinterpret_cast<const char*>(&point_count), sizeof(point_count));
+        for (std::int32_t j = 0; j < point_count; ++j)
+        {
+            // Each record contains XYZ, three normal components, and a label.
+            const float record[7] = {
+                position[0] * positions_scale,
+                position[1] * positions_scale,
+                position[2] * positions_scale,
+                0.f, 0.f, 0.f, 0.f
+            };
+            file.write(reinterpret_cast<const char*>(record), sizeof(record));
+            position += 3;
+        }
+    }
+
+    file.close();
+    if (!file)
+    {
+        throw std::runtime_error("Couldn't write .bin file: " + model_file);
+    }
 }
 
 }

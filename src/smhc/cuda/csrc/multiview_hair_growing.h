@@ -3,6 +3,7 @@
 
 #include <string>
 #include <functional>
+#include <cstdint>
 
 #include "auxiliary.h"
 
@@ -40,7 +41,7 @@ namespace solution
             const int total_views_num,
             const float* positions,
             const float* directions,
-            const int* points_num_per_strand,
+            const std::int32_t* points_num_per_strand,
             const int strand_segments_num,
             // algorithm parameters
             const int reset_valid_views_period,
@@ -60,7 +61,7 @@ namespace solution
             //
             std::function<float* (size_t)> out_positions_buffer,
             std::function<float* (size_t)> out_directions_buffer,
-            std::function<float* (size_t)> out_points_per_strand_buffer,
+            std::function<std::int32_t* (size_t)> out_points_per_strand_buffer,
             const bool only_remove_background=false,
             const bool verbose=false
         );

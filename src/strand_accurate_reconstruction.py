@@ -496,7 +496,14 @@ class SAR:
             np.save(f, segments_directions.clone().numpy())
 
         with open(os.path.join(results_dir, "points_num_per_segment.npy"), "wb") as f:
-            np.save(f, points_num_per_segment.clone().int().numpy())
+            np.save(f, points_num_per_segment.numpy())
+
+        save_dot_bin_model(
+            os.path.join(results_dir, "segments.bin"),
+            segments_positions[:, :3],
+            points_num_per_segment,
+            position_scale=1000.0,
+        )
 
     def run_multiview_hair_growing(self):
         """
@@ -569,7 +576,14 @@ class SAR:
             ),
             "wb",
         ) as f:
-            np.save(f, points_num_per_strand.clone().int().numpy())
+            np.save(f, points_num_per_strand.numpy())
+
+        save_dot_bin_model(
+            os.path.join(multiview_growing_results_dir, "final.bin"),
+            final_positions[:, :3],
+            points_num_per_strand,
+            position_scale=1000.0,
+        )
 
     def cleanup(self):
         destroy_dataframe()

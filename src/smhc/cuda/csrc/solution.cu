@@ -9,6 +9,7 @@
 #include <functional>
 #include <cstdlib>
 #include <cmath>
+#include <cstdint>
 
 #include "device_dataframe.h"
 #include "orientation.h"
@@ -23,15 +24,14 @@
 namespace solution
 {
 
-    std::function<float*(size_t N)> resize_functional_float(torch::Tensor& t) 
+    template <typename T>
+    std::function<T*(size_t)> resize_functional(torch::Tensor& tensor)
     {
-	    auto lambda = [&t](size_t N) 
+        return [&tensor](size_t size)
         {
-	    	t.resize_({(long long)N});
-	    	return reinterpret_cast<float*>(t.contiguous().data_ptr());
-	    };
-
-	    return lambda;
+            tensor.resize_({static_cast<std::int64_t>(size)});
+            return tensor.data_ptr<T>();
+        };
     }
 
 
@@ -424,11 +424,11 @@ namespace solution
 
         torch::Tensor out_positions = torch::empty({0}, torch::dtype(torch::kFloat32));
         torch::Tensor out_directions = torch::empty({0}, torch::dtype(torch::kFloat32));
-        torch::Tensor out_points_per_strand = torch::empty({0}, torch::dtype(torch::kFloat32));
+        torch::Tensor out_points_per_strand = torch::empty({0}, torch::dtype(torch::kInt32));
 
-        std::function<float*(size_t)> out_positions_buffer = resize_functional_float(out_positions);
-        std::function<float*(size_t)> out_directions_buffer = resize_functional_float(out_directions);
-        std::function<float*(size_t)> out_points_per_strand_buffer = resize_functional_float(out_points_per_strand);
+        auto out_positions_buffer = resize_functional<float>(out_positions);
+        auto out_directions_buffer = resize_functional<float>(out_directions);
+        auto out_points_per_strand_buffer = resize_functional<std::int32_t>(out_points_per_strand);
 
 
         strand_segment_generation::run(
@@ -500,17 +500,17 @@ namespace solution
 
         torch::Tensor out_positions = torch::empty({0}, torch::dtype(torch::kFloat32));
         torch::Tensor out_directions = torch::empty({0}, torch::dtype(torch::kFloat32));
-        torch::Tensor out_points_per_strand = torch::empty({0}, torch::dtype(torch::kFloat32));
+        torch::Tensor out_points_per_strand = torch::empty({0}, torch::dtype(torch::kInt32));
 
-        std::function<float*(size_t)> out_positions_buffer = resize_functional_float(out_positions);
-        std::function<float*(size_t)> out_directions_buffer = resize_functional_float(out_directions);
-        std::function<float*(size_t)> out_points_per_strand_buffer = resize_functional_float(out_points_per_strand);
+        auto out_positions_buffer = resize_functional<float>(out_positions);
+        auto out_directions_buffer = resize_functional<float>(out_directions);
+        auto out_points_per_strand_buffer = resize_functional<std::int32_t>(out_points_per_strand);
 
         multiview_hair_growing::run(
             total_views_num,
             positions.contiguous().data<float>(),
             directions.contiguous().data<float>(),
-            points_num_per_strand.contiguous().data<int>(),
+            points_num_per_strand.contiguous().data_ptr<std::int32_t>(),
             strand_segments_num,
             reset_valid_views_period,
             max_iter_num,
@@ -622,10 +622,10 @@ namespace solution
         }
         
         torch::Tensor positions = torch::empty({0}, torch::dtype(torch::kFloat32));
-        torch::Tensor points_per_strand = torch::empty({0}, torch::dtype(torch::kFloat32));
+        torch::Tensor points_per_strand = torch::empty({0}, torch::dtype(torch::kInt32));
 
-        std::function<float*(size_t)> positions_buffer = resize_functional_float(positions);
-        std::function<float*(size_t)> points_per_strand_buffer = resize_functional_float(points_per_strand);
+        auto positions_buffer = resize_functional<float>(positions);
+        auto points_per_strand_buffer = resize_functional<std::int32_t>(points_per_strand);
 
         hair_models::load_dot_hair_model_file(
             file_name,
@@ -649,10 +649,10 @@ namespace solution
         }
         
         torch::Tensor positions = torch::empty({0}, torch::dtype(torch::kFloat32));
-        torch::Tensor points_per_strand = torch::empty({0}, torch::dtype(torch::kFloat32));
+        torch::Tensor points_per_strand = torch::empty({0}, torch::dtype(torch::kInt32));
 
-        std::function<float*(size_t)> positions_buffer = resize_functional_float(positions);
-        std::function<float*(size_t)> points_per_strand_buffer = resize_functional_float(points_per_strand);
+        auto positions_buffer = resize_functional<float>(positions);
+        auto points_per_strand_buffer = resize_functional<std::int32_t>(points_per_strand);
 
         hair_models::load_dot_bin_model_file(
             file_name,
@@ -664,4 +664,32 @@ namespace solution
         return std::make_tuple(positions.reshape({-1, 3}), points_per_strand);
     }
 
+
+    void save_dot_bin_model(
+        const std::string& file_name,
+        const torch::Tensor& positions,
+        const torch::Tensor& points_per_strand,
+        const float position_scale
+    )
+    {
+        TORCH_CHECK(positions.dim() == 2 && positions.size(1) == 3,
+            "positions must have shape (num_points, 3)");
+        TORCH_CHECK(positions.scalar_type() == torch::kFloat32,
+            "positions must have dtype float32");
+        TORCH_CHECK(points_per_strand.dim() == 1, "points_per_strand must be one-dimensional");
+        TORCH_CHECK(points_per_strand.scalar_type() == torch::kInt32,
+            "points_per_strand must have dtype int32");
+        TORCH_CHECK(std::isfinite(position_scale), "position_scale must be finite");
+
+        const auto cpu_positions = positions.cpu().contiguous();
+        const auto cpu_counts = points_per_strand.cpu().contiguous();
+        hair_models::save_dot_bin_model_file(
+            file_name,
+            cpu_positions.data_ptr<float>(),
+            cpu_positions.size(0),
+            cpu_counts.data_ptr<std::int32_t>(),
+            cpu_counts.size(0),
+            position_scale
+        );
+    }
 }

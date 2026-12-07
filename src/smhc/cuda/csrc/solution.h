@@ -165,6 +165,12 @@ namespace solution
         const float positions_scale
     );
 
+    void save_dot_bin_model(
+        const std::string& file_name,
+        const torch::Tensor& positions,
+        const torch::Tensor& points_per_strand,
+        const float position_scale
+    );
 }
 
 #endif

@@ -355,7 +355,7 @@ def generate_strand_segments(
     positions: Float32[Tensor, "num_points 4"],
     directions: Float32[Tensor, "num_points 4"],
     verbose: bool = False,
-) -> tuple[Float32[Tensor, "X 4"], Float32[Tensor, "X 4"], Float32[Tensor, "Y"]]:
+) -> tuple[Float32[Tensor, "X 4"], Float32[Tensor, "X 4"], Int32[Tensor, "Y"]]:
     """Genrating strand segments from the provided point cloud.
 
     Args:
@@ -369,7 +369,7 @@ def generate_strand_segments(
 
         - **strands_positions** (Tensor, with shape [__un_known__, 4]): output 3D positions of the strands vertices.
         - **strands_directions** (Tensor, with shape [__un_known__, 4]): output 3D directions of the strands vertices.
-        - **points_per_strand** (Tensor, with shape [__un_known__]): output list of number of points per strand segments, used to specify individual segments.
+        - **points_per_strand** (int32 Tensor): point count for each segment.
 
     """
 
@@ -397,14 +397,14 @@ def run_multiview_hair_growing(
     points_num_per_strand: Int32[Tensor, "num_segments"],
     only_apply_background_removal: bool = False,
     verbose: bool = False,
-) -> tuple[Float32[Tensor, "X 4"], Float32[Tensor, "X 4"], Float32[Tensor, "Y"]]:
+) -> tuple[Float32[Tensor, "X 4"], Float32[Tensor, "X 4"], Int32[Tensor, "Y"]]:
     """Apply multi-view hair growing on the generated strand segments.
 
     Args:
         total_views_num (int): total number of input camera views.
         positions (Tensor, with shape [num_points, 4]): input positions of the strand segments.
         directions (Tensor, with shape [num_points, 4]): input directions of the strand segments.
-        points_num_per_strand (Tensor, with shape [num_segments]): input list of number of points per strand segments, used to specify individual segments.
+        points_num_per_strand (int32 Tensor, with shape [num_segments]): point count for each input segment.
         params (): input data structure containing multi-view hair growing hyper parameters (for more details refer to the original paper by Nam et al. 2019)
 
         only_apply_background_removal (bool): if only omission of back ground strands is intended (default: False).
@@ -415,7 +415,7 @@ def run_multiview_hair_growing(
 
         - **strands_positions** (Tensor, with shape [__un_known__, 4]): output 3D positions of the strands vertices.
         - **strands_directions** (Tensor, with shape [__un_known__, 4]): output 3D directions of the strands vertices.
-        - **out_points_per_strand** (Tensor, with shape [__un_known__]): output list of number of points per strand segments, used to specify individual segments.
+        - **out_points_per_strand** (int32 Tensor): point count for each output strand.
 
     """
 
@@ -492,7 +492,7 @@ def calculate_hair_metrics(
 @check_types
 def load_dot_hair_model(
     file_name: str, positions_scale: float = 1.0
-) -> tuple[Float32[Tensor, "X 3"], Float32[Tensor, "Y"]]:
+) -> tuple[Float32[Tensor, "X 3"], Int32[Tensor, "Y"]]:
     """Load hair model with '.hair' file extension.
 
     Args:
@@ -503,7 +503,7 @@ def load_dot_hair_model(
         A tuple of {Tensor, Tensor}:
 
         - **strands_positions** (Tensor, with shape [__un_known__, 3]): output 3D positions of the strands vertices.
-        - **out_points_per_strand** (Tensor, with shape [__un_known__]): output list of number of points per strand segments, used to specify individual segments.
+        - **out_points_per_strand** (int32 Tensor): point count for each strand.
 
     """
     strands_positions, out_points_per_strand = _C.load_dot_hair_model(
@@ -516,7 +516,7 @@ def load_dot_hair_model(
 @check_types
 def load_dot_bin_model(
     file_name: str, positions_scale: float = 1.0
-) -> tuple[Float32[Tensor, "X 3"], Float32[Tensor, "Y"]]:
+) -> tuple[Float32[Tensor, "X 3"], Int32[Tensor, "Y"]]:
     """Load hair model with '.bin' file extension.
 
     Args:
@@ -527,7 +527,7 @@ def load_dot_bin_model(
         A tuple of {Tensor, Tensor}:
 
         - **strands_positions** (Tensor, with shape [__un_known__, 3]): output 3D positions of the strands vertices.
-        - **out_points_per_strand** (Tensor, with shape [__un_known__]): output list of number of points per strand segments, used to specify individual segments.
+        - **out_points_per_strand** (int32 Tensor): point count for each strand.
 
     """
 
@@ -536,3 +536,23 @@ def load_dot_bin_model(
     )
 
     return (strands_positions, out_points_per_strand)
+
+
+@check_types
+def save_dot_bin_model(
+    file_name: str,
+    positions: Float32[Tensor, 'num_points 3'],
+    points_per_strand: Int32[Tensor, 'num_strands'],
+    position_scale: float = 1.0,
+) -> None:
+    """Save strand XYZ coordinates in the .bin format used by load_dot_bin_model.
+
+    The format's normal and label fields are filled with zeros.
+
+    Args:
+        file_name: Output file path.
+        positions: XYZ coordinates in strand order.
+        points_per_strand: Nonnegative int32 point counts that sum to len(positions).
+        position_scale: Multiplier applied to coordinates before writing.
+    """
+    _C.save_dot_bin_model(file_name, positions, points_per_strand, position_scale)

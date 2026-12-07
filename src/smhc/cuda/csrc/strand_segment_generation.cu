@@ -249,7 +249,7 @@ void generate_strand_segments(
     const float strand_generation_angle_difference_threshold_rad,
     std::function<float* (size_t)> out_positions_buffer,
     std::function<float* (size_t)> out_directions_buffer,
-    std::function<float* (size_t)> out_points_per_strand_buffer,
+    std::function<std::int32_t* (size_t)> out_points_per_strand_buffer,
     const bool verbose
 )
 {
@@ -411,7 +411,7 @@ void generate_strand_segments(
     // sending the data to the specified output tensors
     float* output_positions = out_positions_buffer(4 * total_strand_points);
     float* output_directions = out_directions_buffer(4 * total_strand_points);
-    float* output_points_per_strand = out_points_per_strand_buffer(strands_points.size());
+    std::int32_t* output_points_per_strand = out_points_per_strand_buffer(strands_points.size());
 
     int point_acc = 0;
     int strand_acc = 0;
@@ -432,7 +432,7 @@ void generate_strand_segments(
             point_acc++;
 
         }
-        output_points_per_strand[strand_acc] = s.size();
+        output_points_per_strand[strand_acc] = static_cast<std::int32_t>(s.size());
         strand_acc++;
     }
 
@@ -472,7 +472,7 @@ int run(
         //
         std::function<float* (size_t)> out_positions_buffer,
         std::function<float* (size_t)> out_directions_buffer,
-        std::function<float* (size_t)> out_points_per_strand_buffer,
+        std::function<std::int32_t* (size_t)> out_points_per_strand_buffer,
         const bool verbose
 )
 {

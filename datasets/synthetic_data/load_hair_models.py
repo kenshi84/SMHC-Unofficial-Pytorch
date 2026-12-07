@@ -206,8 +206,8 @@ def load_hair(args, model_type: str):
                 )
 
             strands_num = positions.shape[0] // args.fixed_points_num_per_strand
-            points_per_strand = (
-                torch.ones(strands_num).int() * args.fixed_points_num_per_strand
+            points_per_strand = torch.full(
+                (strands_num,), args.fixed_points_num_per_strand, dtype=torch.int32
             )
 
         else:
@@ -223,7 +223,7 @@ def load_hair(args, model_type: str):
         interpolated_directions,
         interpolated_points_num_per_strand,
     ) = interpolate_hair_strands(
-        positions, points_per_strand.to(torch.int32), args.finest_distance_measure
+        positions, points_per_strand, args.finest_distance_measure
     )
 
     if args.save_hair_model:

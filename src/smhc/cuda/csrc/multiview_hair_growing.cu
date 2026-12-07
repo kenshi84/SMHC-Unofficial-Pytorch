@@ -506,7 +506,7 @@ int run(
     const int total_views_num,
     const float* positions,
     const float* directions,
-    const int* points_num_per_strand,
+    const std::int32_t* points_num_per_strand,
     const int strand_segments_num,
     // algorithm parameters
     const int reset_valid_views_period,
@@ -526,7 +526,7 @@ int run(
     //
     std::function<float* (size_t)> out_positions_buffer,
     std::function<float* (size_t)> out_directions_buffer,
-    std::function<float* (size_t)> out_points_per_strand_buffer,
+    std::function<std::int32_t* (size_t)> out_points_per_strand_buffer,
     const bool only_remove_background,
     const bool verbose
 )
@@ -724,7 +724,7 @@ int run(
     // sending the data to the specified output tensors
     float* output_positions = out_positions_buffer(4 * total_points);
     float* output_directions = out_directions_buffer(4 * total_points);
-    float* output_points_per_strand = out_points_per_strand_buffer(final_strands.size());
+    std::int32_t* output_points_per_strand = out_points_per_strand_buffer(final_strands.size());
 
     point_acc = 0;
     int strand_acc = 0;
@@ -745,7 +745,7 @@ int run(
             point_acc++;
 
         }
-        output_points_per_strand[strand_acc] = s.size();
+        output_points_per_strand[strand_acc] = static_cast<std::int32_t>(s.size());
         strand_acc++;
     }
 

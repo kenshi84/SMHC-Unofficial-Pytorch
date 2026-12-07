@@ -3,6 +3,7 @@
 
 #include <string>
 #include <functional>
+#include <cstdint>
 
 #include "auxiliary.h"
 namespace solution
@@ -34,7 +35,7 @@ namespace solution
             //
             std::function<float* (size_t)> out_positions_buffer,
             std::function<float* (size_t)> out_directions_buffer,
-            std::function<float* (size_t)> out_points_per_strand_buffer,
+            std::function<std::int32_t* (size_t)> out_points_per_strand_buffer,
             const bool verbose=false
         );
         

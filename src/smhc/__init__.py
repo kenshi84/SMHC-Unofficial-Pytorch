@@ -19,6 +19,7 @@ from smhc.ops import (
     run_lpmvs,
     run_multiview_filtering,
     run_multiview_hair_growing,
+    save_dot_bin_model,
 )
 
 __all__ = [
@@ -43,7 +44,8 @@ __all__ = [
     "run_multiview_hair_growing",
     # quantitative measures for estimations
     "calculate_hair_metrics",
-    # loading hair models utils
+    # hair model I/O
     "load_dot_hair_model",
     "load_dot_bin_model",
+    "save_dot_bin_model",
 ]

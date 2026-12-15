@@ -181,6 +181,9 @@ int run(
     const float* estimated_positions,
     const float* estimated_directions,
     const int estimated_points_num,
+    float* precision_scores,
+    float* recall_scores,
+    float* f_scores,
     const bool verbose
 )
 {
@@ -272,6 +275,9 @@ int run(
         const float f_score = precision_recall_sum > 0.f
             ? 2.f * (precision * recall) / precision_recall_sum
             : 0.f;
+        precision_scores[i] = precision;
+        recall_scores[i] = recall;
+        f_scores[i] = f_score;
         printf("for radius range: %.4f, \t angle range: %.4f, \t precision: %.4f, \t recall: %.4f, \t f_score:%.4f\n",
             position_thresholds[i], direction_thresholds[i], precision, recall, f_score);
 

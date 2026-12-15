@@ -456,7 +456,11 @@ def calculate_hair_metrics(
     estimated_positions: Float32[Tensor, "num_points 3"],
     estimated_directions: Float32[Tensor, "num_points 3"],
     verbose: bool = False,
-) -> None:
+) -> tuple[
+    Float32[Tensor, "num_thresholds"],
+    Float32[Tensor, "num_thresholds"],
+    Float32[Tensor, "num_thresholds"],
+]:
     """Compute quantitative metrics on the estimated strands.
 
         Metrics are calculated as the following. Assume we have two sets of points. For each point in set1 we check in set2 if there exists a
@@ -475,10 +479,10 @@ def calculate_hair_metrics(
         verbose (bool): whether to have additional info printed into to the console regarding procession of the quantitative measures calculation (default: False).
 
     Returns:
-        None, calculated precision, recall and F1_score will be printed to the console for different thresholds.
+        A tuple of {Tensor, Tensor, Tensor} containing precision, recall and F1 score.
 
     """
-    _C.calculate_hair_metrics(
+    precision, recall, fscore = _C.calculate_hair_metrics(
         position_thresholds,
         direction_thresholds,
         gt_positions,
@@ -487,6 +491,7 @@ def calculate_hair_metrics(
         estimated_directions,
         verbose,
     )
+    return precision, recall, fscore
 
 
 @check_types

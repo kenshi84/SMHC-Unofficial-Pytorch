@@ -18,6 +18,9 @@ namespace solution
             const float* estimated_positions,
             const float* estimated_directions,
             const int estimated_points_num,
+            float* precision_scores,
+            float* recall_scores,
+            float* f_scores,
             const bool verbose=false
         );
 

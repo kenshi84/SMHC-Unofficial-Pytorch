@@ -537,7 +537,7 @@ namespace solution
         return std::make_tuple(out_positions.reshape({-1, 4}), out_directions.reshape({-1, 4}), out_points_per_strand);
     }
 
-   void calculate_hair_metrics(
+   std::tuple<torch::Tensor, torch::Tensor, torch::Tensor> calculate_hair_metrics(
         const torch::Tensor& position_thresholds,
         const torch::Tensor& direction_thresholds,
         const torch::Tensor& gt_positions,
@@ -593,6 +593,10 @@ namespace solution
         const int gt_points_num = gt_positions.size(0);
         const int estimated_points_num = estimated_positions.size(0);
 
+        auto precision = torch::empty({thresholds_num}, torch::dtype(torch::kFloat32));
+        auto recall = torch::empty({thresholds_num}, torch::dtype(torch::kFloat32));
+        auto fscore = torch::empty({thresholds_num}, torch::dtype(torch::kFloat32));
+
         metrics::run(
             position_thresholds.contiguous().data<float>(),
             direction_thresholds.contiguous().data<float>(),
@@ -603,8 +607,13 @@ namespace solution
             estimated_positions.contiguous().data<float>(),
             estimated_directions.contiguous().data<float>(),
             estimated_points_num,
+            precision.data_ptr<float>(),
+            recall.data_ptr<float>(),
+            fscore.data_ptr<float>(),
             verbose
         );
+
+        return std::make_tuple(precision, recall, fscore);
 
     }
 

@@ -21,6 +21,7 @@ namespace solution
             float* precision_scores,
             float* recall_scores,
             float* f_scores,
+            const bool dir_signed,
             const bool verbose=false
         );
 

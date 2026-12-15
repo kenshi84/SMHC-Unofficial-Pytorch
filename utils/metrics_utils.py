@@ -86,4 +86,5 @@ def compute_quantitative_measures_pc_comparison(args):
         gt_directions_torch,
         final_estimated_positions_torch,
         final_estimated_directions_torch,
+        dir_signed=False,
     )

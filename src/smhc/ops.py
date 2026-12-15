@@ -455,6 +455,7 @@ def calculate_hair_metrics(
     gt_directions: Float32[Tensor, "gt_num_points 3"],
     estimated_positions: Float32[Tensor, "num_points 3"],
     estimated_directions: Float32[Tensor, "num_points 3"],
+    dir_signed: bool,
     verbose: bool = False,
 ) -> tuple[
     Float32[Tensor, "num_thresholds"],
@@ -476,6 +477,7 @@ def calculate_hair_metrics(
         gt_directions (Tensor, with shape [gt_num_points, 3]): 3D direction of ground truth strands at the place of their vertices.
         estimated_positions (Tensor, with shape [num_points, 3]): 3D position of estimated strand segments.
         estimated_directions (Tensor, with shape [num_points, 3]): 3D direction of strand segments at the place of their vertices
+        dir_signed (bool): whether directions are signed.
         verbose (bool): whether to have additional info printed into to the console regarding procession of the quantitative measures calculation (default: False).
 
     Returns:
@@ -489,6 +491,7 @@ def calculate_hair_metrics(
         gt_directions,
         estimated_positions,
         estimated_directions,
+        dir_signed,
         verbose,
     )
     return precision, recall, fscore

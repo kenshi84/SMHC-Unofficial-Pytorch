@@ -3,6 +3,7 @@
 #include <vector>
 #include <fstream>
 #include <filesystem>
+#include <algorithm>
 #include <cmath>
 
 #include "auxiliary.h"
@@ -19,6 +20,7 @@ void process_neighbor(
     float3& neighbor_direction,
     const float search_radius,
     const float angle_diff_thresh,
+    const bool dir_signed,
     bool& verified
 
 )
@@ -30,11 +32,13 @@ void process_neighbor(
     if (sqrtf(sqr_dist) > search_radius)
         return;
 
-    float dir_diff = acosf(dot_product(ref_direction, neighbor_direction) / (get_normf3(ref_direction) * get_normf3(neighbor_direction)));
-    // in case neighbor_dir and ref_dir are completely aligned acosf() can generate nan
-    if (dir_diff != dir_diff)
-        dir_diff = 0.f;
-    dir_diff = M_PI_2 - fabsf(dir_diff - M_PI_2);
+    const float denom = get_normf3(ref_direction) * get_normf3(neighbor_direction);
+    if (denom == 0)
+        return;
+    const float cosine = std::clamp(dot_product(ref_direction, neighbor_direction) / denom, -1.f, 1.f);
+    float dir_diff = acosf(cosine);
+    if (!dir_signed)
+        dir_diff = M_PI_2 - fabsf(dir_diff - M_PI_2);
     if (dir_diff > angle_diff_thresh)
         return;
 
@@ -50,6 +54,7 @@ void traverse_tree(
     const float3& ref_direction,
     const float search_radius,
     const float angle_diff_thresh,
+    const bool dir_signed,
     bool& verified
 )
 {
@@ -77,6 +82,7 @@ void traverse_tree(
                 curr_node.direction,
                 search_radius,
                 angle_diff_thresh,
+                dir_signed,
                 verified
             );
 
@@ -126,6 +132,7 @@ void evaluate_for_particle_set(
     const float distance_threshold,
     const float angle_threshold,
     float& result,
+    const bool dir_signed,
     const bool verbose
 )
 {
@@ -150,6 +157,7 @@ void evaluate_for_particle_set(
             src_pc[p_idx].direction,
             distance_threshold,
             angle_threshold,
+            dir_signed,
             verified
         );
             
@@ -184,6 +192,7 @@ int run(
     float* precision_scores,
     float* recall_scores,
     float* f_scores,
+    const bool dir_signed,
     const bool verbose
 )
 {
@@ -257,6 +266,7 @@ int run(
             position_thresholds[i], 
             angle_threshold_rad,
             recall,
+            dir_signed,
             verbose
         );
 
@@ -268,6 +278,7 @@ int run(
             position_thresholds[i], 
             angle_threshold_rad,
             precision,
+            dir_signed,
             verbose
         );
 

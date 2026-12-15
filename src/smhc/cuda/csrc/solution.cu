@@ -544,6 +544,7 @@ namespace solution
         const torch::Tensor& gt_directions,
         const torch::Tensor& estimated_positions,
         const torch::Tensor& estimated_directions,
+        const bool dir_signed,
         const bool verbose
     )
     {
@@ -610,6 +611,7 @@ namespace solution
             precision.data_ptr<float>(),
             recall.data_ptr<float>(),
             fscore.data_ptr<float>(),
+            dir_signed,
             verbose
         );
 

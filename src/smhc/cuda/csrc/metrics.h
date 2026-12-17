@@ -1,13 +1,15 @@
 #ifndef METRICS_H_INCLUDED
 #define METRICS_H_INCLUDED
 
+#include <optional>
 
 namespace solution
 {
     namespace metrics
     {
 
-        // Position thresholds are in metres; direction thresholds are in degrees.
+        // Positions and radii use the same units. Direction thresholds are in degrees.
+        // With nullopt, each output holds unsigned scores followed by signed scores.
         int run(
             const float* position_thresholds,
             const float* direction_thresholds,
@@ -21,7 +23,7 @@ namespace solution
             float* precision_scores,
             float* recall_scores,
             float* f_scores,
-            const bool dir_signed,
+            const std::optional<bool> dir_signed,
             const bool verbose=false
         );
 

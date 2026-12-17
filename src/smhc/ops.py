@@ -455,14 +455,16 @@ def calculate_hair_metrics(
     gt_directions: Float32[Tensor, "gt_num_points 3"],
     estimated_positions: Float32[Tensor, "num_points 3"],
     estimated_directions: Float32[Tensor, "num_points 3"],
-    dir_signed: bool,
+    dir_signed: bool | None = None,
     verbose: bool = False,
 ) -> tuple[
-    Float32[Tensor, "num_thresholds"],
-    Float32[Tensor, "num_thresholds"],
-    Float32[Tensor, "num_thresholds"],
+    Float32[Tensor, '*modes num_thresholds'],
+    Float32[Tensor, '*modes num_thresholds'],
+    Float32[Tensor, '*modes num_thresholds'],
 ]:
     """Compute quantitative metrics on the estimated strands.
+
+        Pass CPU tensors. The extension builds and searches both KD trees on CUDA.
 
         Metrics are calculated as the following. Assume we have two sets of points. For each point in set1 we check in set2 if there exists a
         point in the specified vicinity (positional threshold) with compatible direction (directional threshold). If so we mark the point in
@@ -477,11 +479,12 @@ def calculate_hair_metrics(
         gt_directions (Tensor, with shape [gt_num_points, 3]): 3D direction of ground truth strands at the place of their vertices.
         estimated_positions (Tensor, with shape [num_points, 3]): 3D position of estimated strand segments.
         estimated_directions (Tensor, with shape [num_points, 3]): 3D direction of strand segments at the place of their vertices
-        dir_signed (bool): whether directions are signed.
+        dir_signed (bool or None): whether directions are signed. None evaluates both modes together.
         verbose (bool): whether to have additional info printed into to the console regarding procession of the quantitative measures calculation (default: False).
 
     Returns:
-        A tuple of {Tensor, Tensor, Tensor} containing precision, recall and F1 score.
+        Precision, recall and F1 score in percent, each of shape [num_thresholds].
+        For dir_signed=None, each has shape [2, num_thresholds] with unsigned results first.
 
     """
     precision, recall, fscore = _C.calculate_hair_metrics(

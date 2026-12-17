@@ -3,6 +3,7 @@
 #define SOLUTION_H_INCLUDED
 
 #include <torch/extension.h>
+#include <optional>
 #include <tuple>
 
 
@@ -150,7 +151,7 @@ namespace solution
         const torch::Tensor& gt_directions,
         const torch::Tensor& estimated_positions,
         const torch::Tensor& estimated_directions,
-        const bool dir_signed,
+        const std::optional<bool> dir_signed,
         const bool verbose=false
     );
 

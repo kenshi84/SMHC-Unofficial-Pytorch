@@ -544,10 +544,15 @@ namespace solution
         const torch::Tensor& gt_directions,
         const torch::Tensor& estimated_positions,
         const torch::Tensor& estimated_directions,
-        const bool dir_signed,
+        const std::optional<bool> dir_signed,
         const bool verbose
     )
     {
+        TORCH_CHECK(position_thresholds.device().is_cpu() && direction_thresholds.device().is_cpu() &&
+                    gt_positions.device().is_cpu() && gt_directions.device().is_cpu() &&
+                    estimated_positions.device().is_cpu() && estimated_directions.device().is_cpu(),
+                    "calculate_hair_metrics expects CPU tensors; KD-tree construction and search run on CUDA");
+
         if (position_thresholds.ndimension() != 1 || direction_thresholds.ndimension() != 1)
         {
             AT_ERROR("direction and position threshold tensor must have dimensions (thresholds_num,)!");
@@ -594,19 +599,22 @@ namespace solution
         const int gt_points_num = gt_positions.size(0);
         const int estimated_points_num = estimated_positions.size(0);
 
-        auto precision = torch::empty({thresholds_num}, torch::dtype(torch::kFloat32));
-        auto recall = torch::empty({thresholds_num}, torch::dtype(torch::kFloat32));
-        auto fscore = torch::empty({thresholds_num}, torch::dtype(torch::kFloat32));
+        auto shape = dir_signed.has_value()
+            ? std::vector<int64_t>{thresholds_num}
+            : std::vector<int64_t>{2, thresholds_num};
+        auto precision = torch::empty(shape, torch::dtype(torch::kFloat32));
+        auto recall = torch::empty_like(precision);
+        auto fscore = torch::empty_like(precision);
 
         metrics::run(
-            position_thresholds.contiguous().data<float>(),
-            direction_thresholds.contiguous().data<float>(),
+            position_thresholds.contiguous().data_ptr<float>(),
+            direction_thresholds.contiguous().data_ptr<float>(),
             thresholds_num,
-            gt_positions.contiguous().data<float>(),
-            gt_directions.contiguous().data<float>(),
+            gt_positions.contiguous().data_ptr<float>(),
+            gt_directions.contiguous().data_ptr<float>(),
             gt_points_num,
-            estimated_positions.contiguous().data<float>(),
-            estimated_directions.contiguous().data<float>(),
+            estimated_positions.contiguous().data_ptr<float>(),
+            estimated_directions.contiguous().data_ptr<float>(),
             estimated_points_num,
             precision.data_ptr<float>(),
             recall.data_ptr<float>(),
